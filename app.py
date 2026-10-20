@@ -28,7 +28,6 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-
 html, body, [class*="css"] {
     font-family: "Malgun Gothic", sans-serif;
 }
@@ -133,7 +132,7 @@ html, body, [class*="css"] {
     margin: 10px 0;
 }
 
-/* fallback 박스 */
+/* 전체 기준 검색 안내 박스 */
 .fallback-box {
     padding: 16px 18px;
     border-radius: 14px;
@@ -142,7 +141,7 @@ html, body, [class*="css"] {
     margin: 12px 0;
 }
 
-/* 푸터 */
+/* 하단 안내 */
 .footer {
     text-align: center;
     color: #7b897f;
@@ -151,8 +150,9 @@ html, body, [class*="css"] {
     line-height: 1.7;
 }
 
-/* 파일 업로더 */
-[data-testid="stFileUploader"] {
+/* 파일 업로더와 카메라 */
+[data-testid="stFileUploader"],
+[data-testid="stCameraInput"] {
     background-color: rgba(255, 255, 255, 0.8);
     border-radius: 15px;
     padding: 8px;
@@ -165,7 +165,7 @@ html, body, [class*="css"] {
     min-height: 48px;
 }
 
-/* selectbox */
+/* 선택 상자 */
 [data-baseweb="select"] > div {
     border-radius: 12px;
 }
@@ -174,7 +174,6 @@ html, body, [class*="css"] {
 hr {
     border-color: #dcebe0;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -189,9 +188,9 @@ st.markdown(
 )
 
 st.markdown(
-    '<div class="main-description" style="text-align: center;">'
-    '📷 폐기물 사진을 업로드하면<br>'
-    '🤖 AI가 품목을 인식하고<br>'
+    '<div class="sub-title">'
+    '📷 카메라로 촬영하거나 사진을 업로드하면<br>'
+    '🤖 AI가 학습한 품목을 인식하고<br>'
     '♻️ 선택한 분리배출 기준에 맞는 정보를 안내합니다.'
     '</div>',
     unsafe_allow_html=True
@@ -213,16 +212,14 @@ else:
 # =========================================================
 
 try:
-
     with open(CLASS_PATH, "r", encoding="utf-8") as f:
         class_names = json.load(f)
 
 except FileNotFoundError:
-
     st.error(
-        f"❌ '{CLASS_PATH}' 파일을 찾을 수 없습니다."
+        f"❌ '{CLASS_PATH}' 파일을 찾을 수 없습니다. "
+        "app.py와 같은 폴더에 있는지 확인하세요."
     )
-
     st.stop()
 
 
@@ -235,7 +232,6 @@ num_classes = len(class_names)
 
 @st.cache_resource
 def load_model():
-
     model = models.resnet18(weights=None)
 
     model.fc = nn.Linear(
@@ -251,24 +247,21 @@ def load_model():
     )
 
     model = model.to(device)
-
     model.eval()
 
     return model
 
 
 try:
-
     model = load_model()
 
 except Exception as e:
-
-    st.error(
-        "❌ AI 모델을 불러오는 중 오류가 발생했습니다."
-    )
-
+    st.error("❌ AI 모델을 불러오는 중 오류가 발생했습니다.")
     st.code(str(e))
-
+    st.info(
+        "recycling_model.pth 파일이 app.py와 같은 폴더에 "
+        "있는지 확인하세요."
+    )
     st.stop()
 
 
@@ -277,7 +270,6 @@ except Exception as e:
 # =========================================================
 
 transform = transforms.Compose([
-
     transforms.Resize((224, 224)),
 
     transforms.ToTensor(),
@@ -286,7 +278,6 @@ transform = transforms.Compose([
         mean=[0.485, 0.456, 0.406],
         std=[0.229, 0.224, 0.225]
     )
-
 ])
 
 
@@ -296,30 +287,39 @@ transform = transforms.Compose([
 
 def predict_image(image):
 
+    # 이미지를 RGB 형식으로 변환
     image = image.convert("RGB")
 
+    # AI 모델 입력 형식으로 변환
     image_tensor = transform(image)
 
+    # 이미지에 배치 차원 추가
     image_tensor = image_tensor.unsqueeze(0)
 
+    # GPU 또는 CPU로 이동
     image_tensor = image_tensor.to(device)
 
+    # 예측 과정에서는 기울기를 계산하지 않음
     with torch.no_grad():
 
         output = model(image_tensor)
 
+        # 모델 출력을 확률로 변환
         probabilities = torch.softmax(
             output,
             dim=1
         )
 
+        # 가장 높은 확률과 예측 클래스 선택
         confidence, predicted = torch.max(
             probabilities,
             1
         )
 
+    # 예측된 품목 이름
     class_name = class_names[predicted.item()]
 
+    # 신뢰도를 백분율로 변환
     confidence_value = confidence.item() * 100
 
     return class_name, confidence_value
@@ -330,7 +330,6 @@ def predict_image(image):
 # =========================================================
 
 materials = [
-
     "종이",
     "종이팩",
     "유리병",
@@ -348,71 +347,64 @@ materials = [
     "폐농약",
     "수은함유 폐기물",
     "폐페인트·광택제·접착제"
-
 ]
 
 
 # =========================================================
-# 10. DB 검색 함수
+# 10. 분리배출 데이터베이스 검색 함수
 # =========================================================
 
 def search_disposal(item, material):
 
     conn = sqlite3.connect(DB_PATH)
 
-    cursor = conn.cursor()
+    try:
+        cursor = conn.cursor()
 
+        # -------------------------------------------------
+        # 1차 검색
+        # 선택한 기준과 AI 인식 품목이 모두 일치하는 정보
+        # -------------------------------------------------
 
-    # -----------------------------------------------------
-    # 1차 검색
-    # 선택한 기준 + AI 인식 결과
-    # -----------------------------------------------------
+        cursor.execute("""
+            SELECT material, item, method, note
+            FROM disposal_rules
+            WHERE material = ?
+              AND item = ?
+            LIMIT 1
+        """, (
+            material,
+            item
+        ))
 
-    cursor.execute("""
-        SELECT material, item, method, note
-        FROM disposal_rules
-        WHERE material = ?
-        AND item = ?
-    """, (
-        material,
-        item
-    ))
+        result = cursor.fetchone()
 
-    result = cursor.fetchone()
+        if result:
+            return result, False
 
+        # -------------------------------------------------
+        # 2차 검색
+        # 선택한 기준에서 찾지 못하면 전체 기준에서 검색
+        # -------------------------------------------------
 
-    if result:
+        cursor.execute("""
+            SELECT material, item, method, note
+            FROM disposal_rules
+            WHERE item = ?
+            LIMIT 1
+        """, (
+            item,
+        ))
 
+        result = cursor.fetchone()
+
+        if result:
+            return result, True
+
+        return None, False
+
+    finally:
         conn.close()
-
-        return result, False
-
-
-    # -----------------------------------------------------
-    # 2차 검색
-    # 선택한 기준에서 없으면 전체 기준 검색
-    # -----------------------------------------------------
-
-    cursor.execute("""
-        SELECT material, item, method, note
-        FROM disposal_rules
-        WHERE item = ?
-        LIMIT 1
-    """, (
-        item,
-    ))
-
-    result = cursor.fetchone()
-
-    conn.close()
-
-
-    if result:
-
-        return result, True
-
-
-    return None, False
 
 
 # =========================================================
@@ -442,7 +434,7 @@ selected_material = st.selectbox(
 
 
 # =========================================================
-# 12. 사진 업로드
+# 12. 카메라 촬영 또는 사진 업로드
 # =========================================================
 
 st.markdown(
@@ -450,25 +442,51 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-uploaded_file = st.file_uploader(
-    "이미지를 선택하세요.",
-    type=[
-        "jpg",
-        "jpeg",
-        "png"
-    ]
+# 사용자가 사진 입력 방법 선택
+input_method = st.radio(
+    "사진 입력 방법을 선택하세요.",
+    [
+        "📸 카메라 촬영",
+        "🖼️ 사진 업로드"
+    ],
+    horizontal=True
 )
 
 
+# 선택한 방법에 따라 사진 입력
+if input_method == "📸 카메라 촬영":
+
+    uploaded_file = st.camera_input(
+        "폐기물을 화면에 맞춘 뒤 촬영하세요."
+    )
+
+else:
+
+    uploaded_file = st.file_uploader(
+        "이미지를 선택하세요.",
+        type=[
+            "jpg",
+            "jpeg",
+            "png"
+        ]
+    )
+
+
 # =========================================================
-# 13. 이미지 처리
+# 13. 이미지 표시 및 AI 분석
 # =========================================================
 
 if uploaded_file is not None:
 
-    try:
+    # -----------------------------------------------------
+    # 이미지 불러오기
+    # -----------------------------------------------------
 
+    try:
         image = Image.open(uploaded_file)
+
+        # 이미지 데이터를 메모리에 완전히 불러오기
+        image.load()
 
         st.markdown(
             '<div class="image-card">',
@@ -477,7 +495,7 @@ if uploaded_file is not None:
 
         st.image(
             image,
-            caption="📸 업로드한 이미지",
+            caption="📸 선택한 폐기물 이미지",
             use_container_width=True
         )
 
@@ -487,19 +505,14 @@ if uploaded_file is not None:
         )
 
     except Exception as e:
-
-        st.error(
-            "❌ 이미지를 불러오는 중 오류가 발생했습니다."
-        )
-
+        st.error("❌ 이미지를 불러오는 중 오류가 발생했습니다.")
         st.code(str(e))
-
         st.stop()
 
 
-    # =====================================================
-    # 14. AI 분석 버튼
-    # =====================================================
+    # -----------------------------------------------------
+    # AI 분석 버튼
+    # -----------------------------------------------------
 
     if st.button(
         "🔍 AI 분석하기",
@@ -512,24 +525,16 @@ if uploaded_file is not None:
         ):
 
             try:
-
-                result, confidence = predict_image(
-                    image
-                )
+                result, confidence = predict_image(image)
 
             except Exception as e:
-
-                st.error(
-                    "❌ AI 이미지 분석 중 오류가 발생했습니다."
-                )
-
+                st.error("❌ AI 이미지 분석 중 오류가 발생했습니다.")
                 st.code(str(e))
-
                 st.stop()
 
 
         # =================================================
-        # 15. AI 인식 결과
+        # 14. AI 인식 결과
         # =================================================
 
         st.markdown(
@@ -566,17 +571,29 @@ if uploaded_file is not None:
 
 
         # =================================================
-        # 16. DB 검색
+        # 15. 데이터베이스 검색
         # =================================================
 
-        disposal, is_fallback = search_disposal(
-            result,
-            selected_material
-        )
+        try:
+            disposal, is_fallback = search_disposal(
+                result,
+                selected_material
+            )
+
+        except sqlite3.Error as e:
+            st.error("❌ 분리배출 데이터베이스를 조회하지 못했습니다.")
+            st.code(str(e))
+
+            st.info(
+                "recycling.db의 disposal_rules 테이블에 "
+                "material, item, method, note 열이 있는지 확인하세요."
+            )
+
+            st.stop()
 
 
         # =================================================
-        # 17. 분리배출 안내
+        # 16. 분리배출 안내
         # =================================================
 
         st.markdown(
@@ -585,57 +602,47 @@ if uploaded_file is not None:
         )
 
 
-        # =================================================
-        # DB 결과 있음
-        # =================================================
+        # -------------------------------------------------
+        # 검색 결과가 있는 경우
+        # -------------------------------------------------
 
         if disposal:
 
             material_name = disposal[0]
-
             item_name = disposal[1]
-
             method = disposal[2]
-
             note = disposal[3]
 
 
-            # -------------------------------------------------
-            # 선택한 기준에서 발견
-            # -------------------------------------------------
-
+            # 선택한 기준에서 정보를 찾은 경우
             if not is_fallback:
 
                 st.markdown(
-                    f'<div class="info-box">'
+                    '<div class="info-box">'
                     f'✅ 선택한 기준 <b>{selected_material}</b>에서 '
                     f'<b>{result}</b> 정보를 찾았습니다.'
-                    f'</div>',
+                    '</div>',
                     unsafe_allow_html=True
                 )
 
 
-            # -------------------------------------------------
-            # 전체 기준에서 발견
-            # -------------------------------------------------
-
+            # 전체 기준에서 정보를 찾은 경우
             else:
 
                 st.markdown(
-                    f'<div class="fallback-box">'
-                    f'⚠️ 선택한 기준 '
-                    f'<b>{selected_material}</b>에서는 '
+                    '<div class="fallback-box">'
+                    f'⚠️ 선택한 기준 <b>{selected_material}</b>에서는 '
                     f'<b>{result}</b> 정보를 찾지 못했습니다.'
-                    f'<br><br>'
-                    f'🔎 전체 기준에서 다시 검색하여 '
+                    '<br><br>'
+                    '🔎 전체 기준에서 다시 검색하여 '
                     f'<b>{material_name}</b> 기준의 정보를 안내합니다.'
-                    f'</div>',
+                    '</div>',
                     unsafe_allow_html=True
                 )
 
 
             # -------------------------------------------------
-            # 결과 카드
+            # 분리배출 결과 카드
             # -------------------------------------------------
 
             st.markdown(
@@ -655,13 +662,10 @@ if uploaded_file is not None:
                 f"**♻️ 배출 방법:** {method}"
             )
 
-
             if note:
-
                 st.warning(
                     f"⚠️ **주의사항:** {note}"
                 )
-
 
             st.markdown(
                 '</div>',
@@ -669,15 +673,14 @@ if uploaded_file is not None:
             )
 
 
-        # =================================================
-        # DB 결과 없음
-        # =================================================
+        # -------------------------------------------------
+        # 검색 결과가 없는 경우
+        # -------------------------------------------------
 
         else:
 
             st.error(
-                f"❌ '{result}'에 대한 "
-                "분리배출 정보를 찾을 수 없습니다."
+                f"❌ '{result}'에 대한 분리배출 정보를 찾을 수 없습니다."
             )
 
             st.info(
@@ -687,7 +690,7 @@ if uploaded_file is not None:
 
 
 # =========================================================
-# 18. 이미지가 없을 때 안내
+# 17. 사진이 없을 때 사용 방법 안내
 # =========================================================
 
 else:
@@ -696,17 +699,17 @@ else:
         '<div class="info-box">'
         '📌 <b>사용 방법</b><br><br>'
         '① 분리배출 기준을 선택하세요.<br>'
-        '② 쓰레기 사진을 업로드하세요.<br>'
-        '③ 「🔍 AI 분석하기」 버튼을 누르세요.<br>'
-        '④ AI가 쓰레기 종류를 인식합니다.<br>'
-        '⑤ 선택한 기준에 맞는 분리배출 방법을 안내합니다.'
+        '② 카메라 촬영 또는 사진 업로드를 선택하세요.<br>'
+        '③ 사진을 촬영하거나 이미지를 선택하세요.<br>'
+        '④ 「🔍 AI 분석하기」 버튼을 누르세요.<br>'
+        '⑤ AI 인식 결과와 등록된 분리배출 방법을 확인하세요.'
         '</div>',
         unsafe_allow_html=True
     )
 
 
 # =========================================================
-# 19. 하단 안내
+# 18. 하단 안내
 # =========================================================
 
 st.divider()
