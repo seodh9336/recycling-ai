@@ -8,6 +8,19 @@ __pycache__/
 # AI 학습 원본 데이터
 data/
 dataset/
+datasets/
 
 # 로그 파일
 *.log
+
+# 비밀 접속 정보
+.env
+.env.*
+.streamlit/secrets.toml
+
+# 사용자 기록 및 개인정보
+user_recycling_history.db
+user_recycling_history.db-*
+
+# 데이터베이스 백업
+recycling_backup*.db

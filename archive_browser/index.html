@@ -1,0 +1,56 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>Archive session</title></head><body><script>
+'use strict';
+// Local component: no third-party scripts. Refresh credentials never leave the browser except to Supabase Auth.
+let args=null, busy=false, queued=false, lastSent='', timer=null;
+function send(type, extra={}) { window.parent.postMessage({isStreamlitMessage:true,type,...extra}, window.location.origin); }
+function emit(value) { const s=JSON.stringify(value); if(s!==lastSent){lastSent=s;send('streamlit:setComponentValue',{value,dataType:'json'});} }
+function validSession(s){return s && typeof s.access_token==='string' && typeof s.refresh_token==='string' && Number.isFinite(s.expires_at);}
+async function authRequest(base,key,endpoint,body){
+  const r=await fetch(base+'/auth/v1/'+endpoint,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  if(!r.ok) throw new Error('auth_'+r.status);
+  const data=await r.json();
+  const session={access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Number(data.expires_at||Math.floor(Date.now()/1000)+Number(data.expires_in||0))};
+  if(!validSession(session)) throw new Error('bad_session');
+  return session;
+}
+async function process(a){
+  const base=String(a.url).replace(/\/$/,'');
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base)) throw new Error('bad_url');
+  const key=String(a.public_key);
+  const storageKey='recycling-archive-v1:'+base;
+  // Detect blocked storage before creating an account.
+  localStorage.setItem(storageKey+':probe','1');localStorage.removeItem(storageKey+':probe');
+  const work=async()=>{
+    const raw=localStorage.getItem(storageKey);
+    let s=raw?JSON.parse(raw):null;
+    if(raw && !validSession(s)) throw new Error('bad_local_session');
+    if(s && s.expires_at<=Date.now()/1000+90){
+      s=await authRequest(base,key,'token?grant_type=refresh_token',{refresh_token:s.refresh_token});
+      localStorage.setItem(storageKey,JSON.stringify(s));
+    }
+    if(!s && a.allow_create){
+      s=await authRequest(base,key,'signup',{data:{}});
+      localStorage.setItem(storageKey,JSON.stringify(s));
+    }
+    if(s) emit({status:'ready',access_token:s.access_token});
+    else emit({status:'empty'});
+  };
+  // Serialize refresh and account creation across tabs. No unsafe fallback.
+  if(!navigator.locks) throw new Error('browser_lock_unavailable');
+  await navigator.locks.request(storageKey,work);
+}
+async function run(){
+  if(!args)return;
+  if(busy){queued=true;return;}
+  busy=true;
+  try{await process(args);}catch(e){emit({status:'error',code:String(e.message||'connection_error').slice(0,80)});}
+  finally{busy=false;if(queued){queued=false;run();}}
+}
+window.addEventListener('message',e=>{
+  if(e.source!==window.parent || e.origin!==window.location.origin || e.data?.type!=='streamlit:render')return;
+  args=e.data.args;run();send('streamlit:setFrameHeight',{height:0});
+  if(!timer)timer=setInterval(run,45000);
+});
+window.addEventListener('storage',e=>{if(e.key?.startsWith('recycling-archive-v1:')&&!e.key.endsWith(':probe'))run();});
+send('streamlit:componentReady',{apiVersion:1});send('streamlit:setFrameHeight',{height:0});
+</script></body></html>
