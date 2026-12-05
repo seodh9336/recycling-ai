@@ -56,7 +56,7 @@ def read_csv(path, required):
     with Path(path).open(encoding='utf-8-sig', newline='') as f:
         reader = csv.DictReader(f)
         if not set(required).issubset(reader.fieldnames or []):
-            raise ValueError('필수 CSV 열 누락: ' + str(path))
+            raise ValueError('필수 CSV 열 누락: ' + Path(path).name)
         return list(reader)
 
 
