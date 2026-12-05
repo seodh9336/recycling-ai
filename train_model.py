@@ -8,11 +8,11 @@ from torchvision import datasets, transforms, models
 from torchvision.models import ResNet18_Weights
 
 
-# ==================================================
-# 1. 기본 설정
-# ==================================================
 
-DATASET_DIR = r"D:\ai\recycling-ai\dataset"
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+DATASET_DIR = os.path.join(BASE_DIR, "dataset")
 
 BATCH_SIZE = 16
 NUM_EPOCHS = 10
@@ -21,9 +21,7 @@ LEARNING_RATE = 0.0001
 IMAGE_SIZE = 224
 
 
-# ==================================================
-# 2. GPU 확인
-# ==================================================
+
 
 device = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
@@ -41,10 +39,6 @@ if torch.cuda.is_available():
 
 print()
 
-
-# ==================================================
-# 3. 이미지 전처리
-# ==================================================
 
 train_transform = transforms.Compose([
 
@@ -81,9 +75,9 @@ val_test_transform = transforms.Compose([
 ])
 
 
-# ==================================================
-# 4. 데이터셋 불러오기
-# ==================================================
+
+# 데이터셋 불러오기
+
 
 train_dataset = datasets.ImageFolder(
     os.path.join(DATASET_DIR, "train"),
@@ -101,9 +95,9 @@ test_dataset = datasets.ImageFolder(
 )
 
 
-# ==================================================
-# 5. 클래스 확인
-# ==================================================
+
+# 클래스 확인
+
 
 class_names = train_dataset.classes
 
@@ -122,9 +116,9 @@ for i, name in enumerate(class_names):
 print()
 
 
-# ==================================================
-# 6. 데이터 개수
-# ==================================================
+
+# 데이터 개수
+
 
 print("=" * 60)
 print("데이터 개수")
@@ -136,10 +130,6 @@ print("Test:", len(test_dataset))
 
 print()
 
-
-# ==================================================
-# 7. DataLoader
-# ==================================================
 
 train_loader = DataLoader(
     train_dataset,
@@ -163,9 +153,8 @@ test_loader = DataLoader(
 )
 
 
-# ==================================================
-# 8. ResNet18 모델 불러오기
-# ==================================================
+
+# ResNet18 모델 불러오기
 
 print("=" * 60)
 print("ResNet18 모델 준비")
@@ -193,9 +182,7 @@ print("모델 준비 완료")
 print()
 
 
-# ==================================================
-# 9. 손실 함수 / 옵티마이저
-# ==================================================
+
 
 criterion = nn.CrossEntropyLoss()
 
@@ -205,20 +192,14 @@ optimizer = optim.Adam(
 )
 
 
-# ==================================================
-# 10. 모델 저장 위치
-# ==================================================
-
-MODEL_PATH = r"D:\ai\recycling-ai\recycling_model.pth"
-
-CLASS_PATH = r"D:\ai\recycling-ai\classes.json"
 
 
-# ==================================================
-# 11. 학습 시작
-# ==================================================
+MODEL_PATH = os.path.join(BASE_DIR, "recycling_model.pth")
 
-best_val_accuracy = 0.0
+CLASS_PATH = os.path.join(BASE_DIR, "classes.json")
+
+
+best_val_accuracy = -1.0
 
 
 print("=" * 60)
@@ -368,9 +349,6 @@ for epoch in range(NUM_EPOCHS):
         )
 
 
-# ==================================================
-# 12. 클래스 이름 저장
-# ==================================================
 
 with open(
     CLASS_PATH,
@@ -386,9 +364,6 @@ with open(
     )
 
 
-# ==================================================
-# 13. 테스트 데이터 평가
-# ==================================================
 
 print()
 print("=" * 60)
@@ -399,8 +374,9 @@ print("=" * 60)
 # 최고 모델 불러오기
 model.load_state_dict(
     torch.load(
-        MODEL_PATH,
-        map_location=device
+    MODEL_PATH,
+    map_location=device,
+    weights_only=True
     )
 )
 
@@ -451,9 +427,9 @@ print("학습 완료")
 print("=" * 60)
 
 print("모델 저장:")
-print(MODEL_PATH)
+print(os.path.basename(MODEL_PATH))
 
 print()
 
 print("클래스 정보 저장:")
-print(CLASS_PATH)
+print(os.path.basename(CLASS_PATH))
