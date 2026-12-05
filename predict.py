@@ -7,9 +7,7 @@ from torchvision import transforms, models
 from torch import nn
 
 
-# ==================================================
-# 1. 경로 설정
-# ==================================================
+
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(os.path.dirname(BASE_DIR), "data")
@@ -18,13 +16,10 @@ MODEL_PATH = os.path.join(BASE_DIR, "recycling_model.pth")
 
 CLASS_PATH = os.path.join(BASE_DIR, "classes.json")
 
-# 테스트할 이미지
 IMAGE_PATH = os.path.join(DATA_DIR, "jpg", "gaguryu")
 
 
-# ==================================================
-# 2. GPU / CPU 설정
-# ==================================================
+
 
 device = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
@@ -39,9 +34,6 @@ if torch.cuda.is_available():
     )
 
 
-# ==================================================
-# 3. 클래스 이름 불러오기
-# ==================================================
 
 with open(
     CLASS_PATH,
@@ -59,9 +51,6 @@ print()
 print("클래스:", class_names)
 
 
-# ==================================================
-# 4. 학습된 ResNet18 모델 준비
-# ==================================================
 
 model = models.resnet18(
     weights=None
@@ -87,9 +76,7 @@ model = model.to(device)
 model.eval()
 
 
-# ==================================================
-# 5. 이미지 전처리
-# ==================================================
+
 
 transform = transforms.Compose([
 
@@ -106,9 +93,7 @@ transform = transforms.Compose([
 ])
 
 
-# ==================================================
-# 6. 이미지 예측 함수
-# ==================================================
+
 
 def predict_image(image_path):
 
@@ -159,9 +144,8 @@ def predict_image(image_path):
     return class_name, confidence
 
 
-# ==================================================
-# 7. 테스트할 이미지 선택
-# ==================================================
+
+# 테스트할 이미지 선택
 
 print()
 print("=" * 60)
@@ -211,9 +195,7 @@ print("테스트 이미지:")
 print(os.path.basename(test_image))
 
 
-# ==================================================
-# 8. 예측
-# ==================================================
+# 예측
 
 result, confidence = predict_image(
     test_image
