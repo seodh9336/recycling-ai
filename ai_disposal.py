@@ -8,28 +8,18 @@ from torchvision import transforms, models
 from torch import nn
 
 
-# ==================================================
 # 1. 경로 설정
-# ==================================================
 
-MODEL_PATH = r"D:\ai\recycling-ai\recycling_model.pth"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-CLASS_PATH = r"D:\ai\recycling-ai\classes.json"
+MODEL_PATH = os.path.join(BASE_DIR, "recycling_model.pth")
+CLASS_PATH = os.path.join(BASE_DIR, "classes.json")
+DB_PATH = os.path.join(BASE_DIR, "recycling.db")
 
-DB_PATH = r"D:\ai\recycling-ai\recycling.db"
-
-
-# ==================================================
 # 2. 사용할 이미지
-# ==================================================
+IMAGE_DIR = os.path.join(BASE_DIR, "test_images")
 
-# 테스트용 이미지 폴더
-IMAGE_DIR = r"D:\ai\data\jpg\gaguryu"
-
-
-# ==================================================
 # 3. GPU / CPU 설정
-# ==================================================
 
 device = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
@@ -49,9 +39,7 @@ if torch.cuda.is_available():
     )
 
 
-# ==================================================
 # 4. 클래스 이름 불러오기
-# ==================================================
 
 with open(
     CLASS_PATH,
@@ -65,9 +53,8 @@ with open(
 num_classes = len(class_names)
 
 
-# ==================================================
 # 5. AI 모델 불러오기
-# ==================================================
+
 
 model = models.resnet18(
     weights=None
@@ -91,9 +78,7 @@ model = model.to(device)
 model.eval()
 
 
-# ==================================================
 # 6. 이미지 전처리
-# ==================================================
 
 transform = transforms.Compose([
 
@@ -110,9 +95,7 @@ transform = transforms.Compose([
 ])
 
 
-# ==================================================
 # 7. AI 이미지 인식
-# ==================================================
 
 def predict_image(image_path):
 
@@ -160,9 +143,7 @@ def predict_image(image_path):
     return class_name, confidence_value
 
 
-# ==================================================
 # 8. SQLite 분리배출 정보 검색
-# ==================================================
 
 def search_disposal(
     item,
@@ -197,9 +178,7 @@ def search_disposal(
     return result
 
 
-# ==================================================
 # 9. 테스트 이미지 찾기
-# ==================================================
 
 image_list = []
 
@@ -231,9 +210,7 @@ if len(image_list) == 0:
 test_image = image_list[0]
 
 
-# ==================================================
 # 10. AI 인식
-# ==================================================
 
 result, confidence = predict_image(
     test_image
@@ -257,9 +234,7 @@ print(
 )
 
 
-# ==================================================
 # 11. SQLite 검색
-# ==================================================
 
 disposal = search_disposal(
     result
