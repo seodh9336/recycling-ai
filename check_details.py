@@ -2,17 +2,14 @@ import os
 import json
 from collections import Counter
 
-# ==========================================
-# 생활폐기물 세부 품목 확인
-# ==========================================
 
-IMAGE_DIR = r"D:\ai\data\jpg"
-JSON_DIR = r"D:\ai\data\json"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(os.path.dirname(BASE_DIR), "data")
+
+IMAGE_DIR = os.path.join(DATA_DIR, "jpg")
+JSON_DIR = os.path.join(DATA_DIR, "json")
 
 
-# ------------------------------------------
-# JPG 파일 목록
-# ------------------------------------------
 
 image_files = {}
 
@@ -28,9 +25,6 @@ for root, dirs, files in os.walk(IMAGE_DIR):
             )
 
 
-# ------------------------------------------
-# JSON 파일 목록
-# ------------------------------------------
 
 json_files = []
 
@@ -45,9 +39,6 @@ for root, dirs, files in os.walk(JSON_DIR):
             )
 
 
-# ------------------------------------------
-# CLASS / DETAILS 개수
-# ------------------------------------------
 
 class_counter = Counter()
 details_counter = Counter()
@@ -103,13 +94,10 @@ for json_path in json_files:
 
     except Exception as e:
 
-        print("오류:", json_path)
-        print(e)
+    print("오류:", os.path.relpath(json_path, JSON_DIR))
+    print("오류 유형:", type(e).__name__)
 
 
-# ------------------------------------------
-# 결과
-# ------------------------------------------
 
 print()
 print("=" * 60)
