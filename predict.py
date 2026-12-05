@@ -11,12 +11,15 @@ from torch import nn
 # 1. 경로 설정
 # ==================================================
 
-MODEL_PATH = r"D:\ai\recycling-ai\recycling_model.pth"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(os.path.dirname(BASE_DIR), "data")
 
-CLASS_PATH = r"D:\ai\recycling-ai\classes.json"
+MODEL_PATH = os.path.join(BASE_DIR, "recycling_model.pth")
+
+CLASS_PATH = os.path.join(BASE_DIR, "classes.json")
 
 # 테스트할 이미지
-IMAGE_PATH = r"D:\ai\data\jpg\gaguryu"
+IMAGE_PATH = os.path.join(DATA_DIR, "jpg", "gaguryu")
 
 
 # ==================================================
@@ -73,8 +76,9 @@ model.fc = nn.Linear(
 # 학습된 모델 불러오기
 model.load_state_dict(
     torch.load(
-        MODEL_PATH,
-        map_location=device
+    MODEL_PATH,
+    map_location=device,
+    weights_only=True
     )
 )
 
@@ -204,7 +208,7 @@ test_image = image_list[0]
 
 print()
 print("테스트 이미지:")
-print(test_image)
+print(os.path.basename(test_image))
 
 
 # ==================================================
