@@ -8,12 +8,15 @@ from collections import Counter
 # 경로 설정
 # ==========================================
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(os.path.dirname(BASE_DIR), "data")
+
 # 원본 데이터
-IMAGE_DIR = r"D:\ai\data\jpg"
-JSON_DIR = r"D:\ai\data\json"
+IMAGE_DIR = os.path.join(DATA_DIR, "jpg")
+JSON_DIR = os.path.join(DATA_DIR, "json")
 
 # 새로 만들 AI 학습 데이터
-OUTPUT_DIR = r"D:\ai\recycling-ai\dataset"
+OUTPUT_DIR = os.path.join(BASE_DIR, "dataset")
 
 
 # ==========================================
@@ -35,7 +38,7 @@ random.seed(42)
 if os.path.exists(OUTPUT_DIR):
 
     print("주의: 이미 dataset 폴더가 존재합니다.")
-    print(OUTPUT_DIR)
+    print(os.path.relpath(OUTPUT_DIR, BASE_DIR))
     print()
 
     answer = input(
@@ -181,10 +184,10 @@ for json_path in json_files:
 
     except Exception as e:
 
-        print()
-        print("JSON 처리 오류:")
-        print(json_path)
-        print(e)
+    print()
+    print("JSON 처리 오류:")
+    print(os.path.relpath(json_path, JSON_DIR))
+    print("오류 유형:", type(e).__name__)
 
 
 print()
@@ -366,7 +369,7 @@ print(
 
 print()
 print("저장 위치:")
-print(OUTPUT_DIR)
+print(os.path.relpath(OUTPUT_DIR, BASE_DIR))
 
 print()
 print("=" * 60)
