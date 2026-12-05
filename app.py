@@ -1838,7 +1838,7 @@ try:
     with open(CLASS_PATH, "r", encoding="utf-8") as f:
         class_names = json.load(f)
 except FileNotFoundError:
-    st.error(f"❌ '{CLASS_PATH}' 파일을 찾을 수 없습니다. app.py와 같은 폴더에 있는지 확인하세요.")
+    st.error("❌ 클래스 정보 파일을 찾을 수 없습니다.")
     st.stop()
 
 num_classes = len(class_names)
