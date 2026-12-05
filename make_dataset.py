@@ -4,9 +4,7 @@ import random
 import shutil
 from collections import Counter
 
-# ==========================================
-# 경로 설정
-# ==========================================
+
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(os.path.dirname(BASE_DIR), "data")
@@ -19,9 +17,7 @@ JSON_DIR = os.path.join(DATA_DIR, "json")
 OUTPUT_DIR = os.path.join(BASE_DIR, "dataset")
 
 
-# ==========================================
-# 데이터 분할 비율
-# ==========================================
+
 
 TRAIN_RATIO = 0.70
 VAL_RATIO = 0.15
@@ -31,9 +27,7 @@ TEST_RATIO = 0.15
 random.seed(42)
 
 
-# ==========================================
-# 기존 dataset 폴더가 있으면 주의
-# ==========================================
+
 
 if os.path.exists(OUTPUT_DIR):
 
@@ -57,9 +51,6 @@ if os.path.exists(OUTPUT_DIR):
         exit()
 
 
-# ==========================================
-# JPG 파일 목록 만들기
-# ==========================================
 
 print()
 print("=" * 60)
@@ -88,9 +79,7 @@ for root, dirs, files in os.walk(IMAGE_DIR):
 print("찾은 이미지:", len(image_files))
 
 
-# ==========================================
-# JSON 파일 찾기
-# ==========================================
+
 
 print()
 print("=" * 60)
@@ -113,9 +102,7 @@ for root, dirs, files in os.walk(JSON_DIR):
 print("찾은 JSON:", len(json_files))
 
 
-# ==========================================
-# JSON에서 이미지 + DETAILS 가져오기
-# ==========================================
+
 
 dataset = []
 
@@ -194,9 +181,7 @@ print()
 print("사용 가능한 데이터:", len(dataset))
 
 
-# ==========================================
-# 클래스별 데이터 분류
-# ==========================================
+
 
 class_data = {}
 
@@ -225,9 +210,7 @@ for class_name, items in sorted(
     )
 
 
-# ==========================================
-# Train / Validation / Test 폴더 생성
-# ==========================================
+
 
 for split in [
     "train",
@@ -244,9 +227,6 @@ for split in [
     )
 
 
-# ==========================================
-# 클래스별로 데이터 분할
-# ==========================================
 
 print()
 print("=" * 60)
@@ -293,9 +273,7 @@ for class_name, items in class_data.items():
     }
 
 
-    # --------------------------------------
-    # 클래스별 폴더 생성 및 이미지 복사
-    # --------------------------------------
+
 
     for split_name, split_items in splits.items():
 
@@ -337,9 +315,7 @@ for class_name, items in class_data.items():
             ] += 1
 
 
-# ==========================================
-# 최종 결과
-# ==========================================
+
 
 print()
 print("=" * 60)
