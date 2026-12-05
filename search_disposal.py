@@ -1,15 +1,12 @@
+import os
 import sqlite3
 
-# ==========================================
-# DB 위치
-# ==========================================
 
-DB_PATH = r"D:\ai\recycling-ai\recycling.db"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "recycling.db")
 
 
-# ==========================================
 # 분리배출 정보 검색 함수
-# ==========================================
 
 def search_disposal(item, region="테스트지역", standard="일반"):
 
@@ -36,9 +33,7 @@ def search_disposal(item, region="테스트지역", standard="일반"):
     return result
 
 
-# ==========================================
 # 테스트
-# ==========================================
 
 ai_result = "밥상"
 
