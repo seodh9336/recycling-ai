@@ -2,7 +2,7 @@ import sqlite3
 
 DB_PATH = "recycling_test.db"
 
-
+ 
 
 materials = [
     "종이",
