@@ -5,7 +5,7 @@ import csv
 from pathlib import Path
 from urllib.parse import urlsplit
 from collections import Counter
-
+ 
 # Inherited stage40 link candidates; not a live verification. Link only.
 LEGACY_LINK_CANDIDATES = frozenset({
     ('서울특별시', '노원구', 'https://www.nowon.kr/www/info/info5/minwon4_03/minwon4_03_04.jsp'),
