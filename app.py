@@ -1,3 +1,5 @@
+# AI 분리배출 웹서비스 메인 프로그램
+
 import json
 import uuid
 import hashlib
