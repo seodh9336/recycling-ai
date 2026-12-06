@@ -8,7 +8,7 @@ from torchvision import transforms, models
 from torch import nn
 
 
-# 1. 경로 설정
+# 1. 경로 설정 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
