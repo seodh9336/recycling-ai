@@ -7,7 +7,7 @@ from torchvision import transforms, models
 from torch import nn
 
 
-
+ 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(os.path.dirname(BASE_DIR), "data")
