@@ -8,7 +8,7 @@ from torchvision import datasets, transforms, models
 from torchvision.models import ResNet18_Weights
 
 
-
+ 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
