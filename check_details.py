@@ -24,7 +24,7 @@ for root, dirs, files in os.walk(IMAGE_DIR):
                 file
             )
 
-
+ 
 
 json_files = []
 
