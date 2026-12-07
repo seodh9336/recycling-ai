@@ -7450,9 +7450,6 @@ def show_official_source(sido, sigungu):
         st.text(("대표전화: " if r.get("phone_kind") == "대표" else "민원콜센터: " if r.get("phone_kind") == "콜센터" else "전화번호: ") + r["phone"])
         if r.get("contact_origin"):
             st.caption(r["contact_origin"])
-        if r.get("contact_source_url") and r["contact_source_url"] != r.get("url"):
-            st.caption("연락처는 해당 지역의 기존 별도 조사 자료 기준입니다.")
-            st.caption("연락처 참고 출처: " + r["contact_source_url"])
         st.caption("본 서비스는 비상업적 목적으로 제작되었습니다.")
         st.caption("출처: " + r["source"])
         return r
