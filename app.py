@@ -1,5 +1,3 @@
-# AI 분리배출 웹서비스 메인 프로그램
- 
 import json
 import uuid
 import hashlib
@@ -1000,7 +998,6 @@ REGIONAL_CONTACT = {('강원특별자치도', '삼척시'): {'department': '환�
                    'phone': '043-835-3642',
                    'source_url': 'https://www.jp.go.kr/kor/sub05_07_01.do'}}
 
-# Source metadata is tied to the exact displayed URL, never another page.
 SEOUL_CONTACT_20261201 = {('서울특별시', '강남구'): {'department': '자원순환과',
                     'phone': '02-3423-5988',
                     'source_url': 'https://www.gangnam.go.kr/board/waste/list.do?mid=ID02_011109'},
@@ -1033,7 +1030,6 @@ SEOUL_CONTACT_20261201 = {('서울특별시', '강남구'): {'department': '자�
                     'source_url': 'https://pf.kakao.com/_aeEKj/109067290'}}
 
 
-# 이전 지역별 조사 기록 (실시간 재검증 자료 아님). 대표번호는 별도 표시.
 FINAL_CONTACTS = {('강원특별자치도', '강릉시'): {'department': '자원순환과', 'phone': '033-640-4114', 'phone_kind': '대표'},
  ('강원특별자치도', '고성군'): {'department': '환경과', 'phone': '033-680-3980', 'phone_kind': '기존 조사 연락처'},
  ('강원특별자치도', '동해시'): {'department': '환경과', 'phone': '033-530-2371', 'phone_kind': '기존 조사 연락처'},
@@ -1157,7 +1153,6 @@ def source_details(guard, sido, sigungu):
         d["department"] = DEPARTMENT_SUPPLEMENT.get(key, "미확인")
     d["contact_source_url"] = None
     contact = REGIONAL_CONTACT.get((sido, sigungu), {})
-    # Do not combine an unrelated department and number into a false pair.
     missing = {"미확인", "미표시", ""}
     if r.get("url") and contact and all(d[f] in missing or d[f] == contact[f] for f in ("department", "phone")):
         if any(d[f] in missing for f in ("department", "phone")):
@@ -1165,7 +1160,6 @@ def source_details(guard, sido, sigungu):
                 if d[f] in missing:
                     d[f] = contact[f]
             d["contact_source_url"] = contact["source_url"]
-    # Fill incomplete pairs with a matching department and telephone from one official source.
     new_contact = SEOUL_CONTACT_20261201.get((sido, sigungu))
     if r.get("url") and new_contact and any(d[f] in missing for f in ("department", "phone")):
         d.update(department=new_contact["department"], phone=new_contact["phone"], contact_source_url=new_contact["source_url"])
@@ -1819,9 +1813,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
 
 try:
     with open(CLASS_PATH, "r", encoding="utf-8") as f:
@@ -1849,7 +1841,6 @@ CATEGORY_MAPPING = {
     '형광등': ['LED전구', '백열전구', '안정기내장형', '직관형', '콤팩트형', '환형']
 }
 
-
 JONGNO_GUIDE = "https://www.jongno.go.kr/Main.do?menuId=1365&menuNo=1365"
 JONGNO_BULKY = "https://www.jongno.go.kr/waste/mo/web/info/info.do"
 APPLIANCE_GUIDE = "https://www.15990903.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000005"
@@ -1862,7 +1853,6 @@ JUNGGU_BULKY = "https://www.junggu.seoul.kr/content.do?cmsid=14192"
 JUNGGU_ELECTRIC = "https://www.junggu.seoul.kr/content.do?cmsid=16512"
 JUNGGU_LAMPS = "https://www.junggu.seoul.kr/content.do?cmsid=14190"
 
-# 상위 재질 기준은 개별 품목의 재질/상태가 일치할 때만 적용.
 JONGNO_CATEGORY_RULES = {
     "가구류": "종량제봉투에 담기 어려운 가구는 대형폐기물로 별도 신고하세요. 규격별 수수료와 배출 장소는 신고 화면에서 확인하세요.",
     "고철류": "재활용 가능한 금속은 오염물과 다른 재질을 제거하여 금속류로 배출하세요.",
@@ -1878,15 +1868,15 @@ JONGNO_CATEGORY_RULES = {
     "형광등": "깨지지 않은 폐형광등은 단독주택의 경우 동주민센터, 공동주택은 단지 수거시설에 배출하세요.",
 }
 JONGNO_ITEM_OVERRIDES = {
-    "액자": None,  # 크기 및 재질별 세부 기준 미확정
-    "도마": None,  # 나무 도마 지역별 직접 근거 미확정
+    "액자": None,
+    "도마": None,
     "협탁": "대형 가구에 해당하면 별도 신고하세요. 협탁의 규격별 처리 기준은 신고 화면에서 확인하세요.",
     "화분": "도자기 화분은 유리병 재활용 대상이 아닙니다. 흙과 식물은 분리하고 도자기는 불연성 PP마대로 배출하세요.",
     "음료수곽": "종이팩이면 비우고 헹궈 말린 뒤 빨대 등 부속품을 떼어 일반 종이와 별도로 배출하세요. 수거 장소는 주민센터에 문의하세요.",
     "일회용음료수잔": "종로구 안내상 일회용 테이크아웃 플라스틱 음료컵은 일반 플라스틱 재활용 대상이 아닙니다. 종량제봉투로 배출하고 종이컵 등 다른 재질은 별도 확인하세요.",
     "장남감": "복합재질 완구는 플라스틱 수거함에 넣지 마세요. 일반 생활폐기물 여부를 확인하고 대형·전자완구는 별도 수거 기준을 확인하세요.",
     "욕실용품": "칫솔 등 복합재질 제품은 일반 플라스틱 재활용 대상에서 제외하세요. 단일재질 용기는 내용물과 부착물을 제거하세요.",
-    "LED전구": None,  # 지역 내 수거 대상 확인 필요
+    "LED전구": None,
     "백열전구": "폐형광등 수거함에 넣지 말고 불연성 폐기물로 배출하세요. 파손되지 않도록 주의하세요.",
     "프라이팬": "금속 재질이고 재활용 가능한 상태라면 음식물과 이물질을 제거하여 금속류로 배출하세요. 복합재질은 별도 확인하세요.",
     "철옷걸이": "단일 금속 재질일 때 금속류로 배출하세요. 혼합재질은 재활용 가능 여부를 확인하세요.",
@@ -1894,7 +1884,6 @@ JONGNO_ITEM_OVERRIDES = {
     "리필용기": "내용물을 비우고 단일재질 용기와 비닐형 포장재를 구분하세요. 복합재질은 별도 확인하세요.",
 }
 
-# 보조 자료는 페이지 단위로 권한이 확인될 때까지 본문 대신 링크만 보관.
 def research_links(district, category, item):
     if district == "종로구":
         if category == "전자제품":
@@ -1941,6 +1930,7 @@ def build_researched_rules():
 
 
 RESEARCHED_RULES = build_researched_rules()
+
 
 REGIONAL_NONCOMMERCIAL = True
 VERIFIED_REGIONAL_ITEM_RULES = {('부산광역시', '동래구', '의류', '상의'): {'method': '재활용 가능한 헌옷은 젖지 않도록 봉투에 넣거나 접어서 묶어 배출하세요. 가죽제품이나 한복 등은 해당 수거 대상에서 제외됩니다.',
@@ -5754,7 +5744,6 @@ def build_full_regional_item_index():
 
 
 
-# 추가 조사 후보: 출처 원문 및 공개 승인 미확정. 자동 공개하지 않음.
 PENDING_LOCAL_ITEM_RULES = {('경기도', '성남시', '가구류', '밥상'): [{'license': 'UNCONFIRMED',
                                 'method': '규격별 대형폐기물 신고 후 배출.',
                                 'method_source_url': 'https://recycle.seongnam.go.kr/platforminfo/bulkywaste',
@@ -7324,7 +7313,6 @@ def lookup_full_regional_item(sido, sigungu, category, item, *, current_license=
     entry = FULL_REGIONAL_ITEM_INDEX.get((sido, sigungu, category, item))
     if entry is None:
         return None
-    # Recheck the noncommercial flag at display time rather than trusting cached data.
     local = entry["regional"] if _regional_rule_is_usable(entry["regional"]) else None
     route = entry["collection"] if _regional_rule_is_usable(entry["collection"]) else None
     return dict(entry, regional=local, collection=route,
@@ -7338,12 +7326,10 @@ def _display_local_rule(row, label):
     if row.get("source_year"):
         source += " (" + str(row["source_year"]) + "년 자료)"
     st.caption("출처: " + source + " · 공공누리 제" + row["license"][-1] + "유형 · 내용 재구성")
-    st.caption("자료 확인일: " + row["verified_on"] + " · 현재 배출 일정과 수거 가능 여부는 공식 페이지에서 확인하세요.")
     st.link_button(label + " 공식 근거", row["method_source_url"])
 
 
 def _current_source_license(sido, sigungu):
-    # Do not expose internal paths on error. The prior main-source renderer remains separate.
     try:
         guard = RegionalDisplay(BASE_DIR / "region_links.csv", BASE_DIR / "stage14_5_5_rights_review_v2.csv")
         return source_details(guard, sido, sigungu).get("license_type", "미확인")
@@ -7368,7 +7354,6 @@ def show_researched_disposal(sido, sigungu, category, item):
         st.write("선택 품목: " + display_item)
         if entry["regional"] is not None:
             _display_local_rule(entry["regional"], "지역별 확인된 배출 방법")
-            st.caption("실물 재질과 상태가 안내 조건에 맞을 때 적용하세요. AI 품목 분류는 재질·크기·오염 상태를 확정하지 않습니다.")
         else:
             st.info("해당 지역의 이 품목에 대한 상세 방법은 확인이 완료되지 않았습니다. 아래는 지역별 확정 규칙이 아닌 전국 공통 참고 또는 배출 전 확인사항입니다.")
             st.markdown("**공통 참고 안내 (지역별 확정 정보 아님)**")
@@ -7386,7 +7371,6 @@ def show_researched_disposal(sido, sigungu, category, item):
         if entry["collection"] is not None:
             _display_local_rule(entry["collection"], "지역별 수거 안내 (수거 대상일 때 적용)")
         return
-    # Other regions: preserve the existing link-only policy. No unapproved local text.
     row = RESEARCHED_RULES.get((sido, sigungu, category, item))
     if row is not None:
         st.write("선택 품목: " + display_item)
@@ -7406,7 +7390,6 @@ def get_category(item_name):
             return category
     return None
 
-# AI 모델 불러오기
 @st.cache_resource
 def load_model():
     model = models.resnet18(weights=None)
@@ -7430,7 +7413,6 @@ transform = transforms.Compose([
     transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
 ])
 
-# AI 이미지 예측
 def predict_image(image):
     image = image.convert("RGB")
     image_tensor = transform(image)
@@ -7443,13 +7425,9 @@ def predict_image(image):
     confidence_value = confidence.item() * 100
     return class_name, confidence_value
 
-
-# 지역 목록 / 기준 목록
 REGION_MAPPING = {'서울특별시': ['종로구', '중구', '용산구', '성동구', '광진구', '동대문구', '중랑구', '성북구', '강북구', '도봉구', '노원구', '은평구', '서대문구', '마포구', '양천구', '강서구', '구로구', '금천구', '영등포구', '동작구', '관악구', '서초구', '강남구', '송파구', '강동구'], '전남광주통합특별시': ['목포시', '여수시', '순천시', '나주시', '광양시', '동구', '서구', '남구', '북구', '광산구', '담양군', '곡성군', '구례군', '고흥군', '보성군', '화순군', '장흥군', '강진군', '해남군', '영암군', '무안군', '함평군', '영광군', '장성군', '완도군', '진도군', '신안군'], '부산광역시': ['중구', '서구', '동구', '영도구', '부산진구', '동래구', '남구', '북구', '해운대구', '사하구', '금정구', '강서구', '연제구', '수영구', '사상구', '기장군'], '대구광역시': ['중구', '동구', '서구', '남구', '북구', '수성구', '달서구', '달성군', '군위군'], '인천광역시': ['강화군', '옹진군', '제물포구', '영종구', '미추홀구', '연수구', '남동구', '부평구', '계양구', '서해구', '검단구'], '대전광역시': ['동구', '중구', '서구', '유성구', '대덕구'], '울산광역시': ['중구', '남구', '동구', '북구', '울주군'], '세종특별자치시': ['세종시'], '경기도': ['수원시', '성남시', '의정부시', '안양시', '부천시', '광명시', '평택시', '동두천시', '안산시', '고양시', '과천시', '구리시', '남양주시', '오산시', '시흥시', '군포시', '의왕시', '하남시', '용인시', '파주시', '이천시', '안성시', '김포시', '화성시', '광주시', '양주시', '포천시', '여주시', '연천군', '가평군', '양평군'], '강원특별자치도': ['춘천시', '원주시', '강릉시', '동해시', '태백시', '속초시', '삼척시', '홍천군', '횡성군', '영월군', '평창군', '정선군', '철원군', '화천군', '양구군', '인제군', '고성군', '양양군'], '충청북도': ['청주시', '충주시', '제천시', '보은군', '옥천군', '영동군', '증평군', '진천군', '괴산군', '음성군', '단양군'], '충청남도': ['천안시', '공주시', '당진시', '보령시', '아산시', '서산시', '논산시', '계룡시', '금산군', '부여군', '서천군', '청양군', '홍성군', '예산군', '태안군'], '전북특별자치도': ['전주시', '군산시', '익산시', '정읍시', '남원시', '김제시', '완주군', '진안군', '무주군', '장수군', '임실군', '순창군', '고창군', '부안군'], '경상북도': ['포항시', '경주시', '김천시', '안동시', '구미시', '영주시', '영천시', '상주시', '문경시', '경산시', '의성군', '청송군', '영양군', '영덕군', '청도군', '고령군', '성주군', '칠곡군', '예천군', '봉화군', '울진군', '울릉군'], '경상남도': ['창원시', '진주시', '통영시', '사천시', '김해시', '밀양시', '거제시', '양산시', '의령군', '함안군', '창녕군', '고성군', '남해군', '하동군', '산청군', '함양군', '거창군', '합천군'], '제주특별자치도': ['제주시', '서귀포시']}
 materials = ["가구류", "고철류", "나무", "도기류", "비닐", "스티로폼", "유리병", "의류", "전자제품", "종이류", "캔류", "페트", "플라스틱류", "형광등"]
 
-
-# DB 검색
 BASE_DIR = Path(__file__).resolve().parent
 
 MIN_WASTE_CONFIDENCE = 70.0
@@ -7481,8 +7459,7 @@ def show_official_source(sido, sigungu):
     except (OSError, ValueError, KeyError, TypeError):
         st.warning("공식 출처 자료를 불러오지 못했습니다. 지역별 본문은 제공하지 않습니다.")
         return None
-      
-# Anonymous cloud archive: browser retains credentials; server verifies the user JWT.
+
 ARCHIVE_BUCKET = "recycling-images"
 
 
@@ -7493,7 +7470,6 @@ def archive_config():
     host = urlsplit(url)
     if host.scheme != "https" or not host.hostname or not host.hostname.endswith(".supabase.co") or host.netloc != host.hostname or host.path or host.query or host.fragment:
         raise ValueError("Invalid Supabase URL")
-    # Never send a service-role or secret key to the browser.
     if key.startswith("sb_publishable_"):
         pass
     else:
@@ -7591,7 +7567,6 @@ def archive_save(identity, image, sido, sigungu, category, item, confidence):
         archive_request("POST", "/rest/v1/recycling_history", token, json_body=record,
                         headers={"Prefer":"return=minimal"})
     except Exception:
-        # Verify whether insert committed before attempting to remove the uploaded image.
         try:
             existing = archive_rows(uid,token,select="image_path",id="eq."+record_id)
             if existing and existing[0]["image_path"] == path:
@@ -7682,8 +7657,6 @@ def show_archive():
 if "current_page" not in st.session_state:
     st.session_state.current_page = "AI 분리배출"
 
-# Permanent selection state must not share keys with conditional widgets.
-# Streamlit removes widget state when that widget is absent in a rerun.
 def ensure_selection_state():
     state = st.session_state
     if state.get("selected_sido") not in REGION_MAPPING:
@@ -7698,7 +7671,6 @@ def ensure_selection_state():
 def save_sido_selection():
     state = st.session_state
     state.selected_sido = state["_region_sido_widget"]
-    # A city from the old province must not survive a province change.
     state.selected_sigungu = REGION_MAPPING[state.selected_sido][0]
     state["_region_sigungu_widget"] = state.selected_sigungu
 
@@ -7725,7 +7697,6 @@ def change_page(page_name):
     st.rerun()
 
 
-# 상단 기능 버튼
 nav1, nav2, nav3, nav4 = st.columns(4)
 
 with nav1:
@@ -7762,7 +7733,6 @@ with nav4:
 st.markdown('<div style="height:0.7rem;"></div>', unsafe_allow_html=True)
 
 
-# AI 분리배출 - 기본 화면
 if st.session_state.current_page == "AI 분리배출":
     st.markdown('<div class="main-board">', unsafe_allow_html=True)
     st.markdown('<div class="board-inner">', unsafe_allow_html=True)
@@ -7808,7 +7778,6 @@ if st.session_state.current_page == "AI 분리배출":
     st.markdown('</div>', unsafe_allow_html=True)
 
 
-# 기준 선택 화면
 elif st.session_state.current_page == "기준 선택":
     st.markdown('<div class="main-board">', unsafe_allow_html=True)
     st.markdown('<div class="board-inner">', unsafe_allow_html=True)
@@ -7822,8 +7791,6 @@ elif st.session_state.current_page == "기준 선택":
 
     region_col1, region_col2 = st.columns(2)
 
-    # Restore temporary widget keys before rendering. Callbacks commit edits
-    # to the permanent keys before the next rerun begins.
     st.session_state["_region_sido_widget"] = st.session_state.selected_sido
     with region_col1:
         selected_sido = st.selectbox(
@@ -7870,7 +7837,6 @@ elif st.session_state.current_page == "기준 선택":
 
 
 
-# 사진 업로드 화면
 elif st.session_state.current_page == "사진 업로드":
     selected_sido = st.session_state.selected_sido
     selected_sigungu = st.session_state.selected_sigungu
@@ -7929,7 +7895,6 @@ elif st.session_state.current_page == "사진 업로드":
     st.markdown('</div>', unsafe_allow_html=True)
     st.markdown('</div>', unsafe_allow_html=True)
 
-    # 이미지 표시 및 AI 분석
     if uploaded_file is not None:
         try:
             image = Image.open(io.BytesIO(uploaded_file.getvalue()))
@@ -7961,8 +7926,6 @@ elif st.session_state.current_page == "사진 업로드":
                     st.code(str(e))
                     st.stop()
 
-            # Closed-set classifier cannot guarantee detection of unrelated objects.
-            # Conservative rejection heuristic; tune on held-out waste/non-waste images.
             if not accept_waste_prediction(result, confidence, selected_material):
                 st.warning("폐기물이 아니거나 선택한 분류에 해당하는 폐기물인지 판단하기 어렵습니다. 폐기물이 잘 보이도록 다시 촬영하거나 사진을 다시 업로드해 주세요. 필요하면 기준 선택에서 분류를 변경해 주세요.")
                 st.stop()
